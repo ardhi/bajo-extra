@@ -109,7 +109,7 @@ async function factory (pkgName) {
           else if (!spin.opts.isLog) spin.setText('rec%d%d', count, data.length)
           count++
         } catch (err) {
-          console.log(err)
+          console.error(err)
           spin.setText(validationErrorMessage(err) + ', continue')
         }
       }
@@ -397,27 +397,29 @@ async function factory (pkgName) {
       const { fetch, Agent } = await importPkg('bajoExtra:undici')
       const { isSet } = this.app.lib.aneka
       const { fs } = this.app.lib
-      const { isEmpty, has, isArray, isPlainObject, isString, cloneDeep, merge } = this.app.lib._
+      const { has, isArray, isPlainObject, isString, cloneDeep, merge } = this.app.lib._
       if (isPlainObject(url)) {
         extra = cloneDeep(opts)
         opts = cloneDeep(url)
         url = opts.url
         delete opts.url
       }
+      url = new URL(url.split('#')[0])
       if (opts.method) opts.method = opts.method.toUpperCase()
       if (opts.auth) {
         opts.headers.Authorization = `Basic ${Buffer.from(`${opts.auth.username}:${opts.auth.password}`).toString('base64')}`
         delete opts.auth
       }
-      const query = merge({}, opts.query, opts.params ?? {})
+      const query = merge(Object.fromEntries(url.searchParams), opts.query ?? {}, opts.params ?? {})
       for (const q in query) {
         if (!isSet(query[q])) delete query[q]
       }
-      opts.query = opts.query ?? {}
-      if (!isEmpty(query)) opts.query = query
+      delete opts.query
       delete opts.params
       if (!has(extra, 'cacheBuster')) extra.cacheBuster = true
-      if (extra.cacheBuster) opts.query[extra.cacheBusterKey ?? '_'] = Date.now()
+      if (extra.cacheBuster) {
+        query[extra.cacheBusterKey ?? '_'] = Date.now()
+      }
       if (this.config.fetch.agent || extra.agent) {
         opts.dispatcher = new Agent(extra.agent ?? this.config.fetch.agent)
       }
@@ -436,11 +438,7 @@ async function factory (pkgName) {
         }
         opts.body = formData
       }
-      if (opts.query) {
-        // todo: what if url already contain query string?
-        const query = new URLSearchParams(opts.query)
-        url += '?' + query
-      }
+      url = `${url.origin}${url.pathname}?${new URLSearchParams(query)}`
       opts.headers = opts.headers ?? {}
       if (this.config.fetch.userAgent) opts.headers['User-Agent'] = this.config.fetch.userAgent
       const resp = await fetch(url, opts)

@@ -1,8 +1,12 @@
 # Changes
 
+## 2026-12-08
+
+- [2.12.1] Bug fix in `_fetching()`
+
 ## 2026-11-20
 
-- [2.11.0] Add `xl` size for thumbnail
+- [2.12.0] Add `xl` size for thumbnail
 - [2.12.0] Refactoring `thumbnailSizes()`
 - [2.12.0] Refactoring `createThumbnail()`
 
