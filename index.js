@@ -404,6 +404,7 @@ async function factory (pkgName) {
         url = opts.url
         delete opts.url
       }
+      const { expandQsArray = true } = extra
       url = new URL(url.split('#')[0])
       if (opts.method) opts.method = opts.method.toUpperCase()
       if (opts.auth) {
@@ -411,8 +412,13 @@ async function factory (pkgName) {
         delete opts.auth
       }
       const query = merge(Object.fromEntries(url.searchParams), opts.query ?? {}, opts.params ?? {})
+      const arrayQuery = {}
       for (const q in query) {
         if (!isSet(query[q])) delete query[q]
+        if (expandQsArray && isArray(query[q])) {
+          arrayQuery[q] = query[q]
+          delete query[q]
+        }
       }
       delete opts.query
       delete opts.params
@@ -438,7 +444,17 @@ async function factory (pkgName) {
         }
         opts.body = formData
       }
-      url = `${url.origin}${url.pathname}?${new URLSearchParams(query)}`
+
+      const params = new URLSearchParams(query)
+      if (expandQsArray) {
+        for (const q in arrayQuery) {
+          for (const val of arrayQuery[q]) {
+            const key = expandQsArray === 'bracket' ? `${q}[]` : q
+            params.append(key, val)
+          }
+        }
+      }
+      url = `${url.origin}${url.pathname}?${params.toString()}`
       opts.headers = opts.headers ?? {}
       if (this.config.fetch.userAgent) opts.headers['User-Agent'] = this.config.fetch.userAgent
       const resp = await fetch(url, opts)
