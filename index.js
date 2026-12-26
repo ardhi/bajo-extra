@@ -459,7 +459,13 @@ async function factory (pkgName) {
       if (this.config.fetch.userAgent) opts.headers['User-Agent'] = this.config.fetch.userAgent
       const resp = await fetch(url, opts)
       if (extra.rawResponse) return resp
-      return await resp.json()
+      const text = await resp.text()
+      try {
+        return JSON.parse(text)
+      } catch (err) {
+        console.error([url, text.slice(0, 100)]) // for dev purposes
+        return {} // silently discarded
+      }
     }
 
     /**
